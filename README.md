@@ -1,12 +1,14 @@
 # PXE-NetBoot：局域网与跨站点网络安装手册
 
-> 更新：2026-10-23。本文区分现有部署、可执行配置步骤与尚未完成的客户端验收。
+> 更新：2026-12-02。本文区分现有部署、可执行配置步骤与尚未完成的客户端验收。
 > 当前已部署基础服务并验证资源传输；不能据此认定 Windows、Ubuntu、PE、ESXi 已完整安装成功。
 > 新增 Windows 11 的步骤在第 7 节。本仓库不分发 ISO、WIM、许可证或账户密码。
 
 ## 新增其他系统
 
 - [新增 Windows 10、Windows 11 与 Linux：逐步操作指南](docs/ADDING-SYSTEMS.md)：2026-10-30 更新：按已下载的 Ubuntu 22.04.5 Desktop 演示内核提取、Nginx ISO alias、菜单和验收，同时包含新增 Windows 10/11 的独立目录、共享、启动脚本，以及其他 Linux 安装源和回滚。
+- [Jetson AGX Thor ARM64 PXE 完整部署与排障随笔](docs/BLOG-THOR-ARM64-PXE.md)：2026-12-02 更新：涵盖 DHCP option 93 架构 11、ARM64 iPXE 编译、JetPack 7.0/r38.2 官方镜像、Ubuntu 24.04、Linux 6.8.12-tegra、路由器分流、实机日志和故障排查。
+- [Jetson AGX Thor ARM64 操作手册](docs/THOR-PXE.md)：面向现有 `192.168.10.220` 环境的文件位置、部署命令、启动步骤、验证与回滚。
 
 ## 完整部署 Demo 与源码
 
@@ -34,6 +36,7 @@ ISO 是光盘文件系统镜像，并不是所有系统都能直接从网络上�
 | --- | --- | --- |
 | Windows | iPXE → wimboot → 本版本 boot.wim | WinPE 通过 SMB 访问本版本安装目录 |
 | Ubuntu Desktop | iPXE → 本镜像 vmlinuz + initrd | casper 从 HTTP 获取同一个 ISO |
+| Jetson AGX Thor ARM64 | UEFI PXE → ARM64 iPXE → NVIDIA Image + initrd | casper 从 HTTP 获取 JetPack 7.0/r38.2 官方 ISO，再安装到 NVMe |
 | PE | iPXE → wimboot → PE WIM | 可能还需要外置工具包、网卡/存储驱动 |
 | ESXi | VMware 引导器 + boot.cfg | 按配置逐个读取 HTTP 模块 |
 
