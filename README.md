@@ -56,7 +56,51 @@ flowchart TD
   M --> E[ESXi 引导器与模块]
 ~~~
 
-### 1.1 互联网安装的边界
+### 1.1 NVIDIA Jetson AGX Thor ARM64 PXE
+
+本仓库已经增加 NVIDIA Jetson AGX Thor Developer Kit（P4070）的 ARM64 网络安装支持。Thor 不使用原有 x64 `ipxe.efi`，其 UEFI 固件在 DHCP option 93 中报告架构代码 `11`，路由器据此分发专用的 ARM64 iPXE。
+
+当前实机验证组合：
+
+| 项目 | 当前值 |
+| --- | --- |
+| 设备 | NVIDIA Jetson AGX Thor Developer Kit（P4070） |
+| 系统 | JetPack 7.0 / Jetson Linux r38.2 / Ubuntu 24.04 |
+| 内核 | `6.8.12-tegra`，取自同一份 NVIDIA 官方 ISO |
+| ARM64 启动文件 | `tftp/efi/thor-ipxeaa64.efi` |
+| HTTP 安装资源 | `http/thor/Image`、`http/thor/initrd`、`http/thor/jetsoninstaller.iso` |
+| 安装目标 | `/dev/nvme0n1` |
+
+启动链如下：
+
+```text
+Thor UEFI PXEv4
+  → DHCP option 93 = 11
+  → TFTP: efi/thor-ipxeaa64.efi
+  → HTTP: /thor/Image + /thor/initrd
+  → initrd 通过 HTTP 获取完整 JetPack r38.2 ISO
+  → rescue shell 或确认后安装到 NVMe
+```
+
+主路由 dnsmasq 在原 x86/x64 规则后增加：
+
+```ini
+dhcp-match=set:netboot_efiarm64,option:client-arch,11
+dhcp-boot=tag:netboot_pxe,tag:!netboot_ipxe,tag:netboot_efiarm64,efi/thor-ipxeaa64.efi,,192.168.10.220
+```
+
+ARM64 iPXE 菜单默认停在安全的 rescue 项，没有自动安装倒计时。安装项要求输入大写 `INSTALL`，随后官方 `autoinstall` 会覆盖 `/dev/nvme0n1`。当前 EFI 文件未签名，Thor 必须关闭 Secure Boot；需要 Secure Boot 时应建立自己的 UEFI 证书、签名和信任链。
+
+Thor 官方软件组合不是 Ubuntu 22.04 + Linux 5.15。不要把 JetPack 6 / Jetson Orin 的镜像、通用 ARM64 Ubuntu 内核或者其他版本的 initrd 与 r38.2 混用。
+
+- [Thor ARM64 PXE 完整部署与排障随笔](docs/BLOG-THOR-ARM64-PXE.md)
+- [Thor ARM64 操作手册](docs/THOR-PXE.md)
+- [路由器 ARM64 dnsmasq 示例](router/dnsmasq-thor.conf)
+- [ARM64 iPXE 菜单与构建文件](thor-ipxe/)
+
+实机日志已经验证 iPXE 成功下载 NVIDIA `Image`、`initrd`，并由 initrd 完整获取 4,211,388,416 字节 ISO。资源传输成功只证明 PXE 服务链正常；最终安装仍应在目标机执行 `uname -a`、`cat /etc/nv_tegra_release` 和 `nvidia-smi` 验收。
+
+### 1.2 互联网安装的边界
 
 DHCP 广播不会自动跨互联网。只做端口转发不能让远端电脑的固件找到家里的 PXE 服务。
 
